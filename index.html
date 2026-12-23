@@ -571,8 +571,8 @@
                 $('chat-feed').innerHTML = ''; appendSysMsg(`🔒 ${room} — ${entries.length} رسالة`);
                 for (const [k, raw] of entries) {
                     const msg = { ...raw };
-                    if (msg.text) msg.text = await decryptText(msg.text, state.secretKey);
-                    if (msg.replyTo) msg.replyTo = await decryptText(msg.replyTo, state.secretKey);
+                    if (msg.text) msg.text = await decryptText(msg.text, state.room);
+                    if (msg.replyTo) msg.replyTo = await decryptText(msg.replyTo, state.room);
                     $('chat-feed').appendChild(buildMessageElement(msg, k));
                 }
                 $('chat-feed').scrollTop = $('chat-feed').scrollHeight;
@@ -599,8 +599,8 @@
 
         async function pushRoomMessage(payload) {
             const msg = { ...payload, ts: Date.now(), time: nowTime() };
-            if (msg.text) msg.text = await encryptText(msg.text, state.secretKey);
-            if (msg.replyTo) msg.replyTo = await encryptText(msg.replyTo, state.secretKey);
+            if (msg.text) msg.text = await encryptText(msg.text, state.room);
+            if (msg.replyTo) msg.replyTo = await encryptText(msg.replyTo, state.room);
             if (cloudReady && db) await push(ref(db, `rooms/${state.room}/messages`), msg);
         }
         window.sendChatMessage = async function () {
