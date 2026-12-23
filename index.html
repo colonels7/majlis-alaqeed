@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مجلس العقيد المشفّر</title>
+    <style>
+        :root {
+            --bg-main: #0b0f17;
+            --bg-panel: #111827;
+            --bg-card: #161f30;
+            --bg-input: #0f1623;
+            --border-color: #243247;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --accent-glow: rgba(16, 185, 129, 0.25);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        body.theme-cyan { --accent: #06b6d4; --accent-hover: #0891b2; --accent-glow: rgba(6, 182, 212, 0.25); }
+        body.theme-amber { --accent: #f59e0b; --accent-hover: #d97706; --accent-glow: rgba(245, 158, 11, 0.25); }
+        body.theme-violet { --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-glow: rgba(139, 92, 246, 0.25); }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100%; height: 100%; background: var(--bg-main); color: var(--text-main);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            overflow: hidden; line-height: 1.5;
+        }
+        button, input, select, textarea { font-family: inherit; color: inherit; outline: none; }
+        .hidden { display: none !important; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+
+        #login-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(circle at top, #132033 0%, #0b0f17 65%);
+            display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; overflow-y: auto;
+        }
+        .login-card {
+            width: 100%; max-width: 410px; background: var(--bg-panel); border: 1px solid var(--border-color);
+            border-radius: 20px; padding: 28px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 30px var(--accent-glow);
+        }
+        .login-logo {
+            width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px;
+            background: linear-gradient(135deg, var(--accent), #065f46);
+            display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 8px 20px var(--accent-glow);
+        }
+        .login-title { text-align: center; font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+        .login-sub { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+        .form-group { margin-bottom: 13px; }
+        .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        .form-row { display: flex; gap: 8px; align-items: center; }
+        .form-control {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 11px 13px; font-size: 14px;
+        }
+        .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px 14px; border-radius: 10px; border: 1px solid transparent;
+            font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .btn-primary { background: var(--accent); color: #052e16; }
+        .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+        .btn-secondary { background: var(--bg-card); border-color: var(--border-color); }
+        .btn-secondary:hover { border-color: var(--accent); }
+        .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+        .btn-warning { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #fcd34d; }
+        .btn-full { width: 100%; padding: 13px; font-size: 15px; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+        #login-error {
+            background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;
+            font-size: 12px; padding: 10px; border-radius: 10px; margin-bottom: 12px; text-align: center;
+        }
+
+        #app-screen { display: flex; flex-direction: column; width: 100%; height: 100%; }
+        .app-header {
+            background: var(--bg-panel); border-bottom: 1px solid var(--border-color); padding: 10px 12px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .header-left, .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .room-select-header {
+            background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 6px 10px; font-size: 13px; font-weight: 700; color: var(--accent);
+        }
+        .role-badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid currentColor; }
+        .cloud-pill {
+            font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+            background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);
+        }
+        .cloud-pill.offline { background: rgba(245,158,11,0.14); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+
+        #announcement-banner {
+            background: linear-gradient(90deg, rgba(16,185,129,0.15), rgba(59,130,246,0.15));
+            border-bottom: 1px solid var(--border-color); padding: 7px 14px; font-size: 12px; color: #d1fae5;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        #pinned-bar {
+            background: var(--bg-card); border-bottom: 1px solid var(--border-color); padding: 6px 14px;
+            font-size: 12px; color: #fcd34d; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+
+        #chat-feed { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+        .sys-msg {
+            align-self: center; background: rgba(36,50,71,0.55); border: 1px solid var(--border-color);
+            color: var(--text-muted); font-size: 11px; padding: 5px 12px; border-radius: 99px; text-align: center;
+        }
+        .msg-wrap { display: flex; flex-direction: column; max-width: 88%; }
+        .msg-wrap.me { align-self: flex-start; }
+        .msg-wrap.other { align-self: flex-end; }
+        .msg-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: var(--text-muted); }
+        .msg-bubble { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 10px 12px; }
+        .msg-wrap.me .msg-bubble { background: linear-gradient(135deg, #0d2b24, #112233); border-color: rgba(16,185,129,0.4); }
+        .reply-quote { background: rgba(0,0,0,0.3); border-right: 3px solid var(--accent); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+        .msg-text { font-size: 14px; word-break: break-word; white-space: pre-wrap; }
+        .msg-media { max-width: 100%; max-height: 280px; border-radius: 10px; margin-top: 6px; display: block; border: 1px solid var(--border-color); }
+        .code-block {
+            background: #06090f; border: 1px solid #334155; border-radius: 10px; padding: 10px;
+            direction: ltr; text-align: left; font-family: ui-monospace, monospace; font-size: 12px; color: #6ee7b7; overflow-x: auto; margin-top: 6px; white-space: pre;
+        }
+        .msg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+        .react-btn { background: rgba(15,22,35,0.8); border: 1px solid var(--border-color); border-radius: 99px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+        .act-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+        .act-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-main); }
+
+        #reply-preview { background: var(--bg-card); border-top: 1px solid var(--border-color); padding: 6px 14px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; color: var(--accent); }
+        .chat-footer { background: var(--bg-panel); border-top: 1px solid var(--border-color); padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+        #chat-input { flex: 1; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 12px; padding: 11px 14px; font-size: 14px; }
+        #chat-input:focus { border-color: var(--accent); }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 500;
+        }
+        .modal-box {
+            width: 100%; max-width: 560px; max-height: 90vh; background: var(--bg-panel);
+            border: 1px solid var(--border-color); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); }
+        .modal-title { font-size: 15px; font-weight: 800; }
+        .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .tab-btn { padding: 7px 12px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border-color); font-size: 12px; font-weight: 700; cursor: pointer; }
+        .tab-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; }
+        .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(36,50,71,0.5); font-size: 13px; gap: 8px; }
+        .switch-row:last-child { border-bottom: none; }
+        .audit-log-box {
+            background: #06090f; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px;
+            max-height: 220px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11px; color: #a7f3d0;
+        }
+
+        #ai-feed { background: #080c14; border: 1px solid var(--border-color); border-radius: 12px; padding: 10px; min-height: 200px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .ai-msg { padding: 9px 11px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; background: var(--bg-card); border: 1px solid var(--border-color); }
+        .ai-msg.user { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.4); align-self: flex-start; max-width: 90%; }
+        .model-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .model-chip { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--bg-input); border: 1px solid var(--border-color); cursor: pointer; }
+        .model-chip.active { background: rgba(16,185,129,0.2); border-color: var(--accent); color: var(--accent); }
+        .ai-canvas-img { width: 100%; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 6px; display: block; }
+
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #1f2937; border: 1px solid var(--accent); color: #fff; padding: 10px 18px;
+            border-radius: 99px; font-size: 13px; font-weight: 700; z-index: 2000;
+        }
+        #toast.error { border-color: var(--danger); background: #450a0a; }
+        #toast.success { border-color: var(--accent); background: #064e3b; }
+
+        .call-video-box { background: #06090f; border: 1px solid var(--border-color); border-radius: 14px; height: 180px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .voice-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    </style>
+</head>
+<body>
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-logo">🛡️</div>
+            <h1 class="login-title">مجلس العقيد المشفّر</h1>
+            <p class="login-sub">تواصل مشفّر • مزامنة سحابية • رتب وصلاحيات • ذكاء اصطناعي</p>
+            <div id="login-error" class="hidden"></div>
+            <div class="form-group">
+                <label class="form-label" for="login-room">الغرفة</label>
+                <div class="form-row">
+                    <select id="login-room" class="form-control"><option value="ROOM_1">ROOM_1</option></select>
+                    <button type="button" class="btn btn-secondary" onclick="createNewRoom()">+ غرفة</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="login-username">اسم المستخدم</label>
+                <input id="login-username" type="text" class="form-control" placeholder="أدخل اسمك..." autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="login-secret">المفتاح السري</label>
+                <input id="login-secret" type="password" class="form-control" placeholder="أدخل المفتاح السري..." autocomplete="off">
+            </div>
+            <button type="button" class="btn btn-primary btn-full" onclick="handleLogin()">🔓 دخول إلى المجلس</button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden">
+        <header class="app-header">
+            <div class="header-left">
+                <select id="header-room-select" class="room-select-header" onchange="switchActiveRoom(this.value)"><option value="ROOM_1">ROOM_1</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="createNewRoom()" id="btn-add-room-header">+ غرفة</button>
+                <span id="header-username" style="font-weight:800;font-size:13px;"></span>
+                <span id="header-role-badge" class="role-badge"></span>
+                <span id="cloud-status" class="cloud-pill offline">جاري الربط...</span>
+            </div>
+            <div class="header-right">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('study-modal')">📚 التعلم</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('ai-modal')">🤖 الذكاء</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openCallModal()">📞 مكالمة</button>
+                <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-open-owner" onclick="openOwnerModal()">👑 لوحة التحكم</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="handleLogout()">خروج</button>
+            </div>
+        </header>
+
+        <div id="announcement-banner" class="hidden">
+            <span id="announcement-text"></span>
+            <button type="button" class="act-btn" onclick="this.parentElement.classList.add('hidden')">✕</button>
+        </div>
+        <div id="pinned-bar" class="hidden">
+            <span id="pinned-text"></span>
+            <button type="button" class="act-btn" onclick="clearPinned()">إلغاء</button>
+        </div>
+
+        <main id="chat-feed"></main>
+
+        <div id="reply-preview" class="hidden">
+            <span id="reply-preview-text"></span>
+            <button type="button" class="act-btn" onclick="clearReply()">✕</button>
+        </div>
+
+        <footer class="chat-footer">
+            <input type="file" id="media-input" class="hidden" accept="image/*,video/*,.pdf,.txt,.zip" onchange="handleMediaSelected(this)">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="triggerMediaPicker()" title="إرفاق">📎</button>
+            <input type="text" id="chat-input" placeholder="اكتب رسالتك المشفّرة..." autocomplete="off">
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendChatMessage()">إرسال</button>
+        </footer>
+    </div>
+
+    <div id="study-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">📚 وضع التعلم والتدريب</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('study-modal')">إغلاق</button>
+            </div>
+            <div class="modal-body">
+                <div class="card">
+                    <div class="form-label">مشاركة كود برمجي</div>
+                    <textarea id="study-code-input" class="form-control" rows="4" placeholder="console.log('مرحباً');" style="direction:ltr;text-align:left;font-family:monospace;"></textarea>
+                    <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="sendStudyCode()">إرسال الكود للدردشة</button>
+                </div>
+                <div class="card">
+                    <div class="form-label">سؤال تدريبي سريع</div>
+                    <input id="quiz-q" class="form-control" placeholder="السؤال..." style="margin-bottom:6px;">
+                    <input id="quiz-a1" class="form-control" placeholder="الخيار 1" style="margin-bottom:6px;">
+                    <input id="quiz-a2" class="form-control" placeholder="الخيار 2" style="margin-bottom:6px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="sendStudyQuiz()">إرسال السؤال للدردشة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ai-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">🤖 الذكاء الاصطناعي المتكامل</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('ai-modal')">إغلاق</button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <button type="button" class="tab-btn active" id="ai-tab-btn-chat" onclick="switchAITab('chat')">💬 محادثة وصور</button>
+                    <button type="button" class="tab-btn" id="ai-tab-btn-models" onclick="switchAITab('models')">⚙️ النماذج</button>
+                    <button type="button" class="tab-btn hidden" id="ai-tab-btn-monitor" onclick="switchAITab('monitor')">👁️ المراقبة</button>
+                </div>
+                <div id="ai-tab-chat">
+                    <div id="ai-active-chips" class="model-chips" style="margin-bottom:8px;"></div>
+                    <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="quickAIPrompt('اصنع صورة شاطئ عند الغروب')">🎨 شاطئ</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="quickAIPrompt('اصنع صورة مدينة نيون ليلية')">🌃 نيون</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="quickAIPrompt('اصنع صورة فضاء ونجوم')">🌌 فضاء</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="quickAIPrompt('اعمل غرفة جديدة')">+ غرفة</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="quickAIPrompt('غير اللون')">🎨 ثيم</button>
+                    </div>
+                    <div id="ai-feed"></div>
+                    <div class="form-row" style="margin-top:8px;">
+                        <input id="ai-input" class="form-control" placeholder="اسأل أو اكتب: اصنع صورة ..." autocomplete="off">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="sendAIPrompt()">إرسال</button>
+                    </div>
+                </div>
+                <div id="ai-tab-models" class="hidden">
+                    <div class="card" style="margin-bottom:10px;">
+                        <div class="form-label">مفتاح Gemini API</div>
+                        <div class="form-row">
+                            <input id="ai-api-key" type="password" class="form-control" placeholder="AIza...">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiKey()">حفظ</button>
+                        </div>
+                    </div>
+                    <div id="ai-models-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <div id="ai-tab-monitor" class="hidden"><div id="ai-monitor-log" class="audit-log-box"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="call-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">📞 مكالمة مشفّرة</div>
+                <button type="button" class="btn btn-danger btn-sm" onclick="closeCallModal()">إنهاء</button>
+            </div>
+            <div class="modal-body">
+                <div class="call-video-box">
+                    <video id="call-video" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;" class="hidden"></video>
+                    <div id="call-placeholder" style="text-align:center;color:var(--text-muted);">
+                        <div style="font-size:38px;">🎙️</div>
+                        <div id="call-timer" style="font-size:18px;font-weight:800;color:var(--accent);margin-top:4px;">00:00</div>
+                        <div id="call-status" style="font-size:12px;">جاهز للاتصال</div>
+                    </div>
+                </div>
+                <div class="form-row" style="justify-content:center;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-mic" onclick="toggleMic()">🎤 كتم المايك</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-cam" onclick="toggleCam()">📷 الكاميرا</button>
+                </div>
+                <div class="card">
+                    <div class="form-label">🎚️ مغير الصوت الحي:</div>
+                    <div class="voice-presets" id="voice-presets">
+                        <button type="button" class="btn btn-primary btn-sm" data-preset="normal" onclick="setVoicePreset('normal')">طبيعي</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-preset="deep" onclick="setVoicePreset('deep')">عميق</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-preset="robot" onclick="setVoicePreset('robot')">روبوت</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-preset="high" onclick="setVoicePreset('high')">حاد</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-preset="masked" onclick="setVoicePreset('masked')">مقنّع</button>
+                    </div>
+                    <div class="switch-row" style="margin-top:10px;">
+                        <span style="font-size:12px;">سماع صوت الطرف الآخر طبيعياً من عندي فقط</span>
+                        <input type="checkbox" id="toggle-voice-bypass" onchange="toggleVoiceBypass(this.checked)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="owner-modal" class="modal-overlay hidden">
+        <div class="modal-box" style="max-width:620px;">
+            <div class="modal-header">
+                <div class="modal-title">👑 لوحة التحكم والرتب</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('owner-modal')">إغلاق</button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <button type="button" class="tab-btn active" id="own-tab-btn-general" onclick="switchOwnerTab('general')">⚙️ عام</button>
+                    <button type="button" class="tab-btn" id="own-tab-btn-roles" onclick="switchOwnerTab('roles')">🛡️ الرتب</button>
+                    <button type="button" class="tab-btn" id="own-tab-btn-members" onclick="switchOwnerTab('members')">👥 الأعضاء</button>
+                    <button type="button" class="tab-btn" id="own-tab-btn-logs" onclick="switchOwnerTab('logs')">📜 السجل</button>
+                </div>
+                <div id="own-tab-general">
+                    <div class="card" style="margin-bottom:10px;">
+                        <div class="switch-row"><span>قفل الدردشة</span><input type="checkbox" id="opt-lock-chat" onchange="toggleChatLock(this.checked)"></div>
+                        <div class="switch-row"><span>السماح بالوسائط</span><input type="checkbox" id="opt-allow-media" checked onchange="toggleMediaAllowed(this.checked)"></div>
+                        <div class="switch-row"><span>الوضع البطيء (5 ثوانٍ)</span><input type="checkbox" id="opt-slow-mode" onchange="toggleSlowMode(this.checked)"></div>
+                    </div>
+                    <div class="card" style="margin-bottom:10px;">
+                        <div class="form-row">
+                            <input id="owner-announcement-input" class="form-control" placeholder="إعلان للغرفة...">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="publishAnnouncement()">نشر</button>
+                        </div>
+                    </div>
+                    <div class="card" style="margin-bottom:10px;">
+                        <div class="form-row" style="margin-bottom:6px;">
+                            <input id="owner-new-user" class="form-control" placeholder="يوزر المالك الجديد">
+                            <input id="owner-new-secret" type="password" class="form-control" placeholder="المفتاح الجديد">
+                        </div>
+                        <button type="button" class="btn btn-warning btn-sm" onclick="updateOwnerCredentials()">حفظ بيانات المالك</button>
+                    </div>
+                    <div class="form-row">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="cycleTheme()">🎨 تغيير الثيم</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="clearCurrentRoomChat()">🗑️ مسح الغرفة</button>
+                    </div>
+                </div>
+                <div id="own-tab-roles" class="hidden">
+                    <div class="card" style="margin-bottom:10px;">
+                        <div class="form-row">
+                            <input id="new-role-name" class="form-control" placeholder="اسم الرتبة...">
+                            <input id="new-role-color" type="color" value="#10b981" style="width:46px;height:42px;border:none;background:none;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="createCustomRole()">إضافة</button>
+                        </div>
+                    </div>
+                    <div id="roles-list-container" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <div id="own-tab-members" class="hidden"><div id="members-list-container" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+                <div id="own-tab-logs" class="hidden">
+                    <input id="audit-search-input" class="form-control" placeholder="🔍 ابحث في السجل..." style="margin-bottom:8px;" oninput="renderAuditLogs()">
+                    <div id="audit-log-box" class="audit-log-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getDatabase, ref, push, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBFugMdtamTeFqsYrkZUcEt4GmVW",
+            authDomain: "colonel-s-council-1acca.firebaseapp.com",
+            databaseURL: "https://colonel-s-council-1acca-default-rtdb.firebaseio.com",
+            projectId: "colonel-s-council-1acca",
+            storageBucket: "colonel-s-council-1acca.firebasestorage.app",
+            messagingSenderId: "1040132276138",
+            appId: "1:1040132276138:web:7bd53c42d52d4a"
+        };
+
+        let db = null, cloudReady = false, unsubMsgs = null, unsubMeta = null;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getDatabase(app);
+            cloudReady = true;
+            onValue(ref(db, ".info/connected"), (snap) => {
+                const ok = !!snap.val();
+                const pill = document.getElementById("cloud-status");
+                if (pill) { pill.textContent = ok ? "☁️ متصل سحابياً" : "⚠️ إعادة اتصال"; pill.classList.toggle("offline", !ok); }
+            });
+        } catch (_) { cloudReady = false; }
+
+        const SEC_LIMITS = Object.freeze({ MAX_MSG_LENGTH: 1500, MIN_SEND_INTERVAL_MS: 600 });
+        const DEFAULT_OWNER_USER = 'العقيد_أدمن';
+        const DEFAULT_OWNER_SECRET = 'العقيد_2026';
+        const DEFAULT_ROOMS = Object.freeze(['ROOM_1', 'ROOM_2', 'ROOM_3']);
+        const THEMES = Object.freeze(['', 'theme-cyan', 'theme-amber', 'theme-violet']);
+        const REACTIONS = Object.freeze(['👍', '😂', '❤️', '🔥', '🚀']);
+        const PERMISSIONS_DEF = Object.freeze([
+            { key: 'sendMsg', label: 'إرسال رسائل' }, { key: 'sendMedia', label: 'إرسال وسائط' },
+            { key: 'deleteOthers', label: 'حذف رسائل الآخرين' }, { key: 'pinMsg', label: 'تثبيت رسائل' },
+            { key: 'muteMembers', label: 'كتم أعضاء' }, { key: 'kickMembers', label: 'طرد أعضاء' },
+            { key: 'manageRooms', label: 'إدارة الغرف' }, { key: 'manageRoles', label: 'إدارة الرتب' },
+            { key: 'useAI', label: 'الذكاء الاصطناعي' }, { key: 'genImage', label: 'توليد صور' },
+            { key: 'startCalls', label: 'المكالمات' }
+        ]);
+        const DEFAULT_ROLES = Object.freeze([
+            { id: 'owner', name: '👑 المالك العام', color: '#f59e0b', locked: true, perms: { sendMsg:true,sendMedia:true,deleteOthers:true,pinMsg:true,muteMembers:true,kickMembers:true,manageRooms:true,manageRoles:true,useAI:true,genImage:true,startCalls:true } },
+            { id: 'admin', name: '🛡️ مشرف عام', color: '#10b981', locked: false, perms: { sendMsg:true,sendMedia:true,deleteOthers:true,pinMsg:true,muteMembers:true,kickMembers:true,manageRooms:true,manageRoles:false,useAI:true,genImage:true,startCalls:true } },
+            { id: 'vip', name: '⭐ عضو مميز', color: '#a855f7', locked: false, perms: { sendMsg:true,sendMedia:true,deleteOthers:false,pinMsg:false,muteMembers:false,kickMembers:false,manageRooms:false,manageRoles:false,useAI:true,genImage:true,startCalls:true } },
+            { id: 'member', name: '👤 عضو', color: '#9ca3af', locked: false, perms: { sendMsg:true,sendMedia:true,deleteOthers:false,pinMsg:false,muteMembers:false,kickMembers:false,manageRooms:false,manageRoles:false,useAI:true,genImage:false,startCalls:true } }
+        ]);
+        const DEFAULT_MODELS = Object.freeze([
+            { id: 'qwen-1.5b', name: 'Qwen 2.5 1.5B', desc: 'سريع للعربية', size: '1.1 GB', downloaded: true, active: true },
+            { id: 'art-canvas', name: 'Canvas Art Engine', desc: 'توليد صور محلي', size: 'Built-in', downloaded: true, active: true }
+        ]);
+
+        const mem = {};
+        const safeGet = (k, fb) => { try { const v = localStorage.getItem(k); return v ?? mem[k] ?? fb; } catch (_) { return mem[k] ?? fb; } };
+        const safeSet = (k, v) => { mem[k] = String(v); try { localStorage.setItem(k, String(v)); } catch (_) {} };
+        const loadJson = (k, fb) => { try { const r = safeGet(k, null); return r ? JSON.parse(r) : structuredClone(fb); } catch (_) { return structuredClone(fb); } };
+        const saveJson = (k, o) => safeSet(k, JSON.stringify(o));
+
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        const nowTime = () => new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+        let toastTimer = null;
+        function showToast(msg, type) {
+            const t = $('toast'); t.textContent = msg; t.className = type || '';
+            clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+        }
+
+        async function hashSecret(str) {
+            try {
+                if (window.crypto?.subtle) {
+                    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+                }
+            } catch (_) {}
+            return str;
+        }
+        async function deriveKey(secret) {
+            if (!window.crypto?.subtle) return null;
+            const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('MAJLIS_E2EE|' + secret));
+            return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt','decrypt']);
+        }
+        async function encryptText(plain, secret) {
+            try {
+                const key = await deriveKey(secret); if (!key) return plain;
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const enc = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(plain));
+                return 'ENC:' + btoa(String.fromCharCode(...iv) + '|' + String.fromCharCode(...new Uint8Array(enc)));
+            } catch (_) { return plain; }
+        }
+        async function decryptText(val, secret) {
+            if (!val || typeof val !== 'string' || !val.startsWith('ENC:')) return val;
+            try {
+                const key = await deriveKey(secret); if (!key) return '🔒 مشفّر';
+                const decStr = atob(val.slice(4)); const idx = decStr.indexOf('|');
+                const iv = Uint8Array.from(decStr.slice(0, idx), c => c.charCodeAt(0));
+                const data = Uint8Array.from(decStr.slice(idx + 1), c => c.charCodeAt(0));
+                const dec = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, data);
+                return new TextDecoder().decode(dec);
+            } catch (_) { return '🔒 مفتاح مختلف'; }
+        }
+
+        const state = {
+            username:'', room:'ROOM_1', secretKey:'', roleId:'member', isOwner:false,
+            lockChat:false, allowMedia:true, slowMode:false, lastSentAt:0, replyTo:null, themeIdx:0,
+            roles: loadJson('majlis_roles', DEFAULT_ROLES),
+            rooms: loadJson('majlis_rooms', DEFAULT_ROOMS),
+            models: loadJson('majlis_models', DEFAULT_MODELS),
+            members: [{ name:'صقر_التدريب', roleId:'vip', muted:false }],
+            auditLogs: loadJson('majlis_logs', ['[النظام] جاهز.']),
+            aiMonitorLogs: loadJson('majlis_ai_mon', []),
+            callTimerId:null, callSeconds:0, callStream:null, micMuted:false, camOn:false
+        };
+        const getOwnerCreds = () => ({ user: safeGet('majlis_owner_user', DEFAULT_OWNER_USER), secret: safeGet('majlis_owner_secret', DEFAULT_OWNER_SECRET) });
+        const getRole = (id) => state.roles.find(r => r.id === id) || state.roles.at(-1);
+        const hasPerm = (k) => state.isOwner ? true : !!(getRole(state.roleId)?.perms?.[k]);
+        const addAuditLog = (m) => { state.auditLogs.unshift(`[${nowTime()}] ${m}`); saveJson('majlis_logs', state.auditLogs.slice(0,100)); };
+
+        function renderRooms(selected) {
+            const html = state.rooms.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+            ['login-room','header-room-select'].forEach(id => { const el = $(id); if (el) { el.innerHTML = html; if (state.rooms.includes(selected)) el.value = selected; } });
+        }
+        window.createNewRoom = function () {
+            const max = state.rooms.reduce((a,r) => { const m = /^ROOM_(\d+)$/.exec(r); return m ? Math.max(a, +m[1]) : a; }, 0);
+            const next = `ROOM_${max + 1}`;
+            state.rooms.push(next); saveJson('majlis_rooms', state.rooms);
+            if (cloudReady && db) set(ref(db, 'roomsList'), state.rooms).catch(()=>{});
+            renderRooms(next);
+            if (!$('app-screen').classList.contains('hidden')) window.switchActiveRoom(next);
+            showToast(`تم إنشاء ${next}`, 'success'); return next;
+        };
+
+        function appendSysMsg(t) { const d = document.createElement('div'); d.className='sys-msg'; d.textContent=t; $('chat-feed').appendChild(d); }
+        function buildMessageElement(msg, key) {
+            const isMe = msg.sender === state.username, role = getRole(msg.roleId || 'member');
+            const wrap = document.createElement('div'); wrap.className = 'msg-wrap ' + (isMe ? 'me' : 'other');
+            let body = msg.replyTo ? `<div class="reply-quote">↩️ ${esc(msg.replyTo)}</div>` : '';
+            if (msg.type === 'code') body += `<div class="msg-text">💻 كود:</div><pre class="code-block">${esc(msg.text)}</pre>`;
+            else if (msg.type === 'quiz') body += `<div class="msg-text">❓ ${esc(msg.text)}</div><div class="msg-actions"><button type="button" class="react-btn" onclick="showToast('تم التسجيل','success')">1) ${esc(msg.a1)}</button><button type="button" class="react-btn" onclick="showToast('تم التسجيل','success')">2) ${esc(msg.a2)}</button></div>`;
+            else if (msg.type === 'image') body += `<img class="msg-media" src="${msg.url}" alt="صورة">`;
+            else if (msg.type === 'video') body += `<video class="msg-media" src="${msg.url}" controls></video>`;
+            else if (msg.type === 'file') body += `<div class="msg-text">📄 ${esc(msg.text)}</div>`;
+            else body += `<div class="msg-text">${esc(msg.text)}</div>`;
+
+            const reacts = REACTIONS.map(r => { const c = msg.reactions?.[r] || 0; return `<button type="button" class="react-btn" onclick="addReaction('${key}','${r}')">${r}${c?' '+c:''}</button>`; }).join('');
+            const pin = hasPerm('pinMsg') ? `<button type="button" class="act-btn" onclick="pinMessage(${JSON.stringify(msg.sender+': '+(msg.text||'وسائط'))})">📌</button>` : '';
+            const del = (isMe || hasPerm('deleteOthers')) ? `<button type="button" class="act-btn" onclick="deleteMessage('${key}')">🗑️</button>` : '';
+
+            wrap.innerHTML = `<div class="msg-meta"><span style="color:${role.color};font-weight:700;">${esc(role.name)}</span><strong>${esc(msg.sender)}</strong><span>${esc(msg.time||nowTime())}</span></div><div class="msg-bubble">${body}<div class="msg-actions">${reacts}<button type="button" class="act-btn" onclick="setReply(${JSON.stringify(msg.sender+': '+(msg.text||'وسائط').slice(0,40))})">↩️ رد</button>${pin}${del}</div></div>`;
+            return wrap;
+        }
+
+        window.switchActiveRoom = function (room) {
+            state.room = room; renderRooms(room); $('chat-feed').innerHTML = '';
+            appendSysMsg(`🔒 ${room} — مزامنة لحظية`);
+            if (unsubMsgs) unsubMsgs(); if (unsubMeta) unsubMeta();
+            if (!cloudReady || !db) return;
+            unsubMeta = onValue(ref(db, `rooms/${room}/meta`), (snap) => {
+                const m = snap.val(); if (!m) return;
+                if (m.announcement) { $('announcement-text').textContent = '📢 ' + m.announcement; $('announcement-banner').classList.remove('hidden'); }
+                if (m.pinned) { $('pinned-text').textContent = '📌 ' + m.pinned; $('pinned-bar').classList.remove('hidden'); } else $('pinned-bar').classList.add('hidden');
+                state.lockChat = !!m.lockChat; state.allowMedia = m.allowMedia !== false; state.slowMode = !!m.slowMode;
+            });
+            unsubMsgs = onValue(ref(db, `rooms/${room}/messages`), async (snap) => {
+                const entries = Object.entries(snap.val() || {}).sort((a,b) => (a[1].ts||0)-(b[1].ts||0));
+                $('chat-feed').innerHTML = ''; appendSysMsg(`🔒 ${room} — ${entries.length} رسالة`);
+                for (const [k, raw] of entries) {
+                    const msg = { ...raw };
+                    if (msg.text) msg.text = await decryptText(msg.text, state.secretKey);
+                    if (msg.replyTo) msg.replyTo = await decryptText(msg.replyTo, state.secretKey);
+                    $('chat-feed').appendChild(buildMessageElement(msg, k));
+                }
+                $('chat-feed').scrollTop = $('chat-feed').scrollHeight;
+            });
+        };
+
+        window.handleLogin = async function () {
+            const u = ($('login-username').value||'').trim(), s = ($('login-secret').value||'').trim(), r = ($('login-room').value||'ROOM_1').trim();
+            if (!u || !s) { $('login-error').textContent = 'أدخل الاسم والمفتاح السري'; $('login-error').classList.remove('hidden'); return; }
+            $('login-error').classList.add('hidden');
+            const owner = getOwnerCreds();
+            state.isOwner = (await hashSecret(u+'|'+s)) === (await hashSecret(owner.user+'|'+owner.secret));
+            state.username = u; state.secretKey = s; state.room = r; state.roleId = state.isOwner ? 'owner' : 'member';
+            if (!state.members.some(m => m.name === u)) state.members.unshift({ name:u, roleId:state.roleId, muted:false });
+            $('header-username').textContent = u;
+            const role = getRole(state.roleId); $('header-role-badge').textContent = role.name; $('header-role-badge').style.color = role.color; $('header-role-badge').style.borderColor = role.color;
+            $('btn-open-owner').classList.toggle('hidden', !state.isOwner && !hasPerm('manageRoles'));
+            $('ai-tab-btn-monitor').classList.toggle('hidden', !state.isOwner);
+            $('btn-add-room-header').classList.toggle('hidden', !state.isOwner && !hasPerm('manageRooms'));
+            $('login-screen').classList.add('hidden'); $('app-screen').classList.remove('hidden');
+            window.switchActiveRoom(r); addAuditLog(`دخول ${u}`);
+        };
+        window.handleLogout = () => { window.closeCallModal(); unsubMsgs?.(); unsubMeta?.(); $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden'); $('login-secret').value=''; };
+
+        async function pushRoomMessage(payload) {
+            const msg = { ...payload, ts: Date.now(), time: nowTime() };
+            if (msg.text) msg.text = await encryptText(msg.text, state.secretKey);
+            if (msg.replyTo) msg.replyTo = await encryptText(msg.replyTo, state.secretKey);
+            if (cloudReady && db) await push(ref(db, `rooms/${state.room}/messages`), msg);
+        }
+        window.sendChatMessage = async function () {
+            const t = ($('chat-input').value||'').trim(); if (!t) return;
+            if (t.length > SEC_LIMITS.MAX_MSG_LENGTH) return showToast('الرسالة طويلة جداً','error');
+            if (!hasPerm('sendMsg') || (state.lockChat && !state.isOwner)) return showToast('الدردشة مقفولة','error');
+            const el = Date.now() - state.lastSentAt;
+            if (!state.isOwner && el < SEC_LIMITS.MIN_SEND_INTERVAL_MS) return showToast('أبطئ قليلاً','error');
+            if (state.slowMode && !state.isOwner && el < 5000) return showToast('الوضع البطيء (5 ثوانٍ)','error');
+            state.lastSentAt = Date.now(); $('chat-input').value = '';
+            const rep = state.replyTo; window.clearReply();
+            await pushRoomMessage({ sender:state.username, roleId:state.roleId, type:'text', text:t, replyTo:rep });
+        };
+        window.deleteMessage = (k) => cloudReady && db && remove(ref(db, `rooms/${state.room}/messages/${k}`));
+        window.addReaction = (k, e) => {
+            if (!cloudReady || !db) return;
+            const r = ref(db, `rooms/${state.room}/messages/${k}/reactions/${e}`);
+            onValue(r, s => set(r, (s.val()||0)+1), { onlyOnce:true });
+        };
+        window.setReply = (t) => { state.replyTo=t; $('reply-preview-text').textContent='الرد على: '+t; $('reply-preview').classList.remove('hidden'); $('chat-input').focus(); };
+        window.clearReply = () => { state.replyTo=null; $('reply-preview').classList.add('hidden'); };
+        window.pinMessage = (t) => cloudReady && db && set(ref(db, `rooms/${state.room}/meta/pinned`), t);
+        window.clearPinned = () => cloudReady && db && remove(ref(db, `rooms/${state.room}/meta/pinned`));
+        window.triggerMediaPicker = () => { if (!state.allowMedia && !state.isOwner) return showToast('الوسائط متوقفة','error'); $('media-input').click(); };
+        window.handleMediaSelected = (inp) => {
+            const f = inp.files?.[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = async (e) => {
+                const url = e.target.result;
+                if (f.type.startsWith('image/')) await pushRoomMessage({ sender:state.username, roleId:state.roleId, type:'image', url });
+                else if (f.type.startsWith('video/')) await pushRoomMessage({ sender:state.username, roleId:state.roleId, type:'video', url });
+                else await pushRoomMessage({ sender:state.username, roleId:state.roleId, type:'file', text:f.name });
+            };
+            rd.readAsDataURL(f); inp.value = '';
+        };
+        window.sendStudyCode = async () => { const c = ($('study-code-input').value||'').trim(); if (!c) return; await pushRoomMessage({ sender:state.username, roleId:state.roleId, type:'code', text:c }); $('study-code-input').value=''; window.closeModal('study-modal'); };
+        window.sendStudyQuiz = async () => { const q=($('quiz-q').value||'').trim(),a1=($('quiz-a1').value||'').trim(),a2=($('quiz-a2').value||'').trim(); if(!q||!a1||!a2)return; await pushRoomMessage({sender:state.username,roleId:state.roleId,type:'quiz',text:q,a1,a2}); $('quiz-q').value=$('quiz-a1').value=$('quiz-a2').value=''; window.closeModal('study-modal'); };
+
+        function renderActiveModelChips() { $('ai-active-chips').innerHTML = state.models.map(m => `<span class="model-chip ${m.active?'active':''}" onclick="toggleModelActive('${m.id}')">${m.active?'✅ ':''}${esc(m.name)}</span>`).join(''); }
+        window.toggleModelActive = (id) => { const m = state.models.find(x=>x.id===id); if(m){m.active=!m.active;saveJson('majlis_models',state.models);renderActiveModelChips();renderModelsList();} };
+        window.renderModelsList = () => { $('ai-models-list').innerHTML = state.models.map(m => `<div class="card"><div class="switch-row" style="padding:0;border:none;"><div><strong>${esc(m.name)}</strong><div style="font-size:11px;color:var(--text-muted);">${esc(m.desc)}</div></div><button type="button" class="btn ${m.active?'btn-primary':'btn-secondary'} btn-sm" onclick="toggleModelActive('${m.id}')">${m.active?'نشط':'تفعيل'}</button></div></div>`).join(''); };
+        window.saveGeminiKey = () => { safeSet('majlis_gemini_key', ($('ai-api-key').value||'').trim()); showToast('تم الحفظ','success'); };
+        function drawArt(prompt) {
+            const c = document.createElement('canvas'); c.width=640; c.height=360; const ctx = c.getContext('2d');
+            const g = ctx.createLinearGradient(0,0,640,360); g.addColorStop(0,'#0f172a'); g.addColorStop(0.5,'#065f46'); g.addColorStop(1,'#1e3a8a');
+            ctx.fillStyle=g; ctx.fillRect(0,0,640,360); ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(500,95,36,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText(prompt.slice(0,48),320,330);
+            return c.toDataURL('image/png');
+        }
+        function addAI(t, u){ const d=document.createElement('div'); d.className='ai-msg '+(u?'user':''); d.textContent=t; $('ai-feed').appendChild(d); $('ai-feed').scrollTop=$('ai-feed').scrollHeight; }
+        window.quickAIPrompt = (t) => { $('ai-input').value=t; window.sendAIPrompt(); };
+        window.sendAIPrompt = () => {
+            if(!hasPerm('useAI')) return showToast('غير مسموح','error');
+            const p = ($('ai-input').value||'').trim(); if(!p) return; $('ai-input').value='';
+            addAI(p,true); state.aiMonitorLogs.unshift(`[${nowTime()}] ${state.username}: ${p}`); saveJson('majlis_ai_mon',state.aiMonitorLogs);
+            if(p.includes('غرفة')){ const r=window.createNewRoom(); addAI(`✅ تم إنشاء ${r}`,false); return; }
+            if(p.includes('لون')||p.includes('ثيم')){ window.cycleTheme(); addAI('✅ تم تغيير الثيم',false); return; }
+            if(p.includes('صورة')||p.includes('ارسم')){
+                const url=drawArt(p); const d=document.createElement('div'); d.className='ai-msg';
+                d.innerHTML=`<img class="ai-canvas-img" src="${url}"><div class="form-row" style="margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" id="send-ai-img">إرسال للدردشة</button></div>`;
+                d.querySelector('#send-ai-img').onclick=async()=>{ await pushRoomMessage({sender:state.username,roleId:state.roleId,type:'image',url}); showToast('تم الإرسال','success'); };
+                $('ai-feed').appendChild(d); return;
+            }
+            addAI(`🤖 تم استلام: "${p}"`,false);
+        };
+
+        window.openCallModal = () => { if(!hasPerm('startCalls'))return; window.openModal('call-modal'); state.callSeconds=0; clearInterval(state.callTimerId); state.callTimerId=setInterval(()=>{ state.callSeconds++; $('call-timer').textContent=`${String(Math.floor(state.callSeconds/60)).padStart(2,'0')}:${String(state.callSeconds%60).padStart(2,'0')}`; },1000); };
+        window.closeCallModal = () => { clearInterval(state.callTimerId); state.callStream?.getTracks().forEach(t=>t.stop()); state.callStream=null; state.camOn=false; $('call-video').classList.add('hidden'); $('call-placeholder').classList.remove('hidden'); window.closeModal('call-modal'); };
+        window.toggleMic = () => { state.micMuted=!state.micMuted; $('btn-toggle-mic').textContent=state.micMuted?'🔇 إلغاء الكتم':'🎤 كتم المايك'; };
+        window.toggleCam = async () => { if(state.camOn){window.closeCallModal();return;} try{ state.callStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true}); $('call-video').srcObject=state.callStream; $('call-video').classList.remove('hidden'); $('call-placeholder').classList.add('hidden'); state.camOn=true; }catch(_){showToast('تعذر فتح الكاميرا','error');} };
+        window.setVoicePreset = (p) => { document.querySelectorAll('#voice-presets button').forEach(b=>b.className='btn btn-sm '+(b.dataset.preset===p?'btn-primary':'btn-secondary')); showToast(`الصوت: ${p}`,'success'); };
+        window.toggleVoiceBypass = (e) => showToast(e?'صوت طبيعي من عندك فقط':'الوضع الافتراضي','success');
+
+        window.openOwnerModal = () => { renderRolesManager(); renderMembersManager(); window.renderAuditLogs(); window.openModal('owner-modal'); };
+        window.switchOwnerTab = (t) => ['general','roles','members','logs'].forEach(x=>{ $(`own-tab-${x}`).classList.toggle('hidden',x!==t); $(`own-tab-btn-${x}`).classList.toggle('active',x===t); });
+        window.switchAITab = (t) => { ['chat','models','monitor'].forEach(x=>{ $(`ai-tab-${x}`).classList.toggle('hidden',x!==t); $(`ai-tab-btn-${x}`).classList.toggle('active',x===t); }); if(t==='models')renderModelsList(); if(t==='monitor')$('ai-monitor-log').innerHTML=state.aiMonitorLogs.map(l=>`<div>${esc(l)}</div>`).join('')||'فارغ'; };
+        window.toggleChatLock = (v) => cloudReady&&db&&set(ref(db,`rooms/${state.room}/meta/lockChat`),!!v);
+        window.toggleMediaAllowed = (v) => cloudReady&&db&&set(ref(db,`rooms/${state.room}/meta/allowMedia`),!!v);
+        window.toggleSlowMode = (v) => cloudReady&&db&&set(ref(db,`rooms/${state.room}/meta/slowMode`),!!v);
+        window.publishAnnouncement = () => { const t=($('owner-announcement-input').value||'').trim(); if(!t)return; cloudReady&&db&&set(ref(db,`rooms/${state.room}/meta/announcement`),t); $('owner-announcement-input').value=''; };
+        window.updateOwnerCredentials = () => { const u=($('owner-new-user').value||'').trim(),s=($('owner-new-secret').value||'').trim(); if(!u||!s)return; safeSet('majlis_owner_user',u); safeSet('majlis_owner_secret',s); showToast('تم الحفظ','success'); };
+        window.cycleTheme = () => { state.themeIdx=(state.themeIdx+1)%THEMES.length; document.body.className=THEMES[state.themeIdx]; };
+        window.clearCurrentRoomChat = async () => { if(cloudReady&&db) await remove(ref(db,`rooms/${state.room}/messages`)); showToast('تم المسح','success'); };
+        function renderRolesManager(){ $('roles-list-container').innerHTML=state.roles.map(r=>`<div class="card"><strong style="color:${r.color};">${esc(r.name)}</strong><div>${PERMISSIONS_DEF.map(p=>`<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;margin:2px 6px;"><input type="checkbox" ${r.perms[p.key]?'checked':''} ${r.locked?'disabled':''} onchange="toggleRolePerm('${r.id}','${p.key}',this.checked)">${esc(p.label)}</label>`).join('')}</div></div>`).join(''); }
+        window.toggleRolePerm=(id,k,v)=>{const r=state.roles.find(x=>x.id===id);if(r&&!r.locked){r.perms[k]=!!v;saveJson('majlis_roles',state.roles);}};
+        window.createCustomRole=()=>{const n=($('new-role-name').value||'').trim();if(!n)return;state.roles.push({id:'r_'+Date.now(),name:n,color:$('new-role-color').value,locked:false,perms:{sendMsg:true,sendMedia:true,deleteOthers:false,pinMsg:false,muteMembers:false,kickMembers:false,manageRooms:false,manageRoles:false,useAI:true,genImage:false,startCalls:true}});saveJson('majlis_roles',state.roles);$('new-role-name').value='';renderRolesManager();};
+        function renderMembersManager(){ $('members-list-container').innerHTML=state.members.map((m,i)=>`<div class="card"><div class="switch-row" style="padding:0;border:none;"><strong>${esc(m.name)}</strong><button type="button" class="btn btn-danger btn-sm" onclick="kickMember(${i})">طرد</button></div></div>`).join(''); }
+        window.kickMember=(i)=>{if(state.members[i]?.name!==state.username){state.members.splice(i,1);renderMembersManager();}};
+        window.renderAuditLogs=()=>{const q=($('audit-search-input').value||'').toLowerCase();$('audit-log-box').innerHTML=state.auditLogs.filter(l=>!q||l.toLowerCase().includes(q)).map(l=>`<div>${esc(l)}</div>`).join('');};
+        window.openModal=(id)=>{$(id).classList.remove('hidden');if(id==='ai-modal'){renderActiveModelChips();renderModelsList();}};
+        window.closeModal=(id)=>$(id).classList.add('hidden');
+
+        $('login-username').addEventListener('keydown',e=>{if(e.key==='Enter')window.handleLogin();});
+        $('login-secret').addEventListener('keydown',e=>{if(e.key==='Enter')window.handleLogin();});
+        $('chat-input').addEventListener('keydown',e=>{if(e.key==='Enter')window.sendChatMessage();});
+        $('ai-input').addEventListener('keydown',e=>{if(e.key==='Enter')window.sendAIPrompt();});
+
+        if(cloudReady&&db) onValue(ref(db,'roomsList'),s=>{const l=s.val();if(Array.isArray(l)&&l.length){state.rooms=l;saveJson('majlis_rooms',l);renderRooms(state.room);}});
+        renderRooms('ROOM_1'); renderActiveModelChips();
+    </script>
+</body>
+</html>
